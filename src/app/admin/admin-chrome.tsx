@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import AdminGlobalSearch from "@/components/admin-global-search";
 
 const sections = [
   { label: "Inicio", items: [{ label: "Dashboard", href: "/admin", icon: "▦" }] },
   { label: "Ventas", items: [{ label: "Nueva venta", href: "/admin/ventas", icon: "＋" }, { label: "Pedidos", href: "/admin/pedidos", icon: "▤" }, { label: "Clientes", href: "/admin/clientes", icon: "♙" }] },
   { label: "Catálogo", items: [{ label: "Productos", href: "/admin/products", icon: "▣" }, { label: "Categorías", href: "/admin/categorias", icon: "⌂" }, { label: "Colecciones", href: "/admin/colecciones", icon: "◈" }] },
+  { label: "Negocio", items: [{ label: "Equipo y permisos", href: "/admin/equipo", icon: "♙" }] },
 ];
 
 export default function AdminChrome({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -21,6 +23,7 @@ export default function AdminChrome({ children }: Readonly<{ children: React.Rea
     </aside>
     {sidebarOpen && <button className="admin-sidebar-overlay" onClick={() => setSidebarOpen(false)} aria-label="Cerrar navegación" />}
     <div className="admin-workspace">
+      <div className="admin-desktop-search"><AdminGlobalSearch /></div>
       <div className="admin-mobile-bar"><button className="sidebar-trigger" onClick={() => setSidebarOpen(true)} aria-label="Abrir navegación">☰</button><span>Administración</span><Link href="/tienda" target="_blank">Ver tienda ↗</Link></div>
       <div className="admin-content">{children}</div>
     </div>

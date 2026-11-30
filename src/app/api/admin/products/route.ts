@@ -29,7 +29,9 @@ export async function POST(request: Request) {
     let variantError: { message: string } | null = null;
     const createdVariants: { id: string; sku: string }[] = [];
     for (const variant of variants) {
-      const generatedSku = `${slugify(name).slice(0, 12).toUpperCase()}-${String(variants.indexOf(variant) + 1).padStart(3, "0")}`;
+        // El SKU debe ser único globalmente: el nombre puede repetirse entre productos.
+        // El UUID del producto identifica la familia y el índice identifica la variante.
+        const generatedSku = `${slugify(name).slice(0, 12).toUpperCase()}-${product.id.replace(/-/g, "").slice(0, 8).toUpperCase()}-${String(variants.indexOf(variant) + 1).padStart(3, "0")}`;
       const stockQuantity = Number(variant.quantity ?? variant.stock_quantity ?? 0);
       if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
         variantError = { message: "La cantidad inicial debe ser un número entero mayor o igual a cero" };

@@ -19,15 +19,17 @@ function FilePreviewList({ files }: { files: File[] }) {
 }
 
 export default function ProductForm({ categories }: { categories: { id: string; name: string }[] }) {
-  const [message, setMessage] = useState(""), [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState(""), [messageType, setMessageType] = useState<"success" | "error">("success"), [loading, setLoading] = useState(false);
   const [variants, setVariants] = useState<VariantDraft[]>([{ size: "", color: "", price: "", quantity: "0" }]);
   const [generalImages, setGeneralImages] = useState<File[]>([]), [variantImages, setVariantImages] = useState<Record<number, File[]>>({});
+  function notify(text: string, type: "success" | "error") { setMessage(text); setMessageType(type); window.setTimeout(() => setMessage(current => current === text ? "" : current), 4500); }
 
   async function uploadImage(productId: string, file: File, variantId?: string) {
     const form = new FormData();
     form.append("file", file);
     if (variantId) form.append("variant_id", variantId);
-    await fetch(`/api/admin/products/${productId}/images`, { method: "POST", body: form });
+    const response = await fetch(`/api/admin/products/${productId}/images`, { method: "POST", body: form });
+    if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.error || "No se pudo cargar una imagen"); }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -38,11 +40,10 @@ export default function ProductForm({ categories }: { categories: { id: string; 
     const values = Object.fromEntries(new FormData(form));
     const response = await fetch("/api/admin/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, variants }) });
     const data = await response.json();
-    if (!response.ok) { setMessage(data.error || "No se pudo crear el producto"); setLoading(false); return; }
-    await Promise.all(generalImages.map(file => uploadImage(data.product.id, file)));
-    await Promise.all(Object.entries(variantImages).flatMap(([index, files]) => files.map(file => uploadImage(data.product.id, file, data.variants[Number(index)]?.id))));
+    if (!response.ok) { notify(data.error || "No se pudo crear el producto", "error"); setLoading(false); return; }
+    try { await Promise.all(generalImages.map(file => uploadImage(data.product.id, file))); await Promise.all(Object.entries(variantImages).flatMap(([index, files]) => files.map(file => uploadImage(data.product.id, file, data.variants[Number(index)]?.id)))); } catch (error) { notify(error instanceof Error ? error.message : "El producto se creó, pero una imagen no pudo cargarse", "error"); setLoading(false); return; }
     setLoading(false);
-    setMessage("Producto creado correctamente");
+    notify("Producto cargado correctamente", "success");
     form.reset();
     setVariants([{ size: "", color: "", price: "", quantity: "0" }]);
     setGeneralImages([]);
@@ -77,6 +78,6 @@ export default function ProductForm({ categories }: { categories: { id: string; 
       <section className="editor-card product-form"><label>Estado<select name="status" defaultValue="draft"><option value="draft">Borrador</option><option value="active">Publicado</option></select></label></section>
       <section className="editor-card product-form"><div className="editor-card-heading"><div><h2>Imagen del producto</h2></div></div><label className="upload-drop">Elegí una o varias imágenes<input type="file" accept="image/*" multiple onChange={event => setGeneralImages(Array.from(event.target.files || []))} /></label>{generalImages.length ? <FilePreviewList files={generalImages} /> : null}</section>
     </aside>
-    <div className="product-save-bar">{message && <p className="notice">{message}</p>}<button className="button" disabled={loading}>{loading ? "Guardando producto…" : "Guardar producto"}</button></div>
+    <div className="product-save-bar">{message && <p className={`toast-notification ${messageType}`} role="status">{message}</p>}<button className="button" disabled={loading}>{loading ? "Guardando producto…" : "Guardar producto"}</button></div>
   </form>;
 }

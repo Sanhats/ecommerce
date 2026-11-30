@@ -18,10 +18,12 @@ export async function middleware(request: NextRequest) {
     const canOperate = isOwner || roles.includes("seller");
     const isInventory = path.includes("inventario") || path.includes("inventory");
     const isOrders = path.includes("pedidos") || path.includes("orders");
-    const isCatalog = path.includes("products") || path.includes("variants");
+    const isCatalog = path.includes("products") || path.includes("variants") || path.includes("categorias") || path.includes("categories") || path.includes("colecciones") || path.includes("collections");
     const isSales = path.includes("ventas") || path.includes("sales");
+    const isCustomers = path.includes("clientes") || path.includes("customers");
+    const isTeam = path.includes("equipo") || path.includes("memberships");
     const isDashboard = path === "/admin";
-    const allowed = isOwner || (canOperate && (isDashboard || isOrders || isCatalog || isSales)) || (roles.includes("warehouse") && (isDashboard || isInventory));
+    const allowed = isOwner || (canOperate && (isDashboard || isOrders || isCatalog || isSales || isCustomers)) || (roles.includes("warehouse") && (isDashboard || isInventory)) || (isTeam && isOwner);
     if (!allowed) return path.startsWith("/api/") ? NextResponse.json({ error: "No tenés permisos para esta operación" }, { status: 403 }) : NextResponse.redirect(new URL("/admin?error=sin-permisos", request.url));
   }
   return response;
