@@ -53,7 +53,25 @@ export async function getMercadoPagoSettings(storeId: string): Promise<MercadoPa
 }
 
 function siteUrl(requestUrl: string) {
-  return (process.env.NEXT_PUBLIC_SITE_URL || new URL(requestUrl).origin).replace(/\/$/, "");
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const value = (configured || new URL(requestUrl).origin).replace(/\/$/, "");
+  let parsed: URL;
+
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error("NEXT_PUBLIC_SITE_URL no es una URL válida");
+  }
+
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    throw new Error("NEXT_PUBLIC_SITE_URL debe usar http:// o https://");
+  }
+
+  if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "0.0.0.0") {
+    throw new Error("Mercado Pago necesita una URL pública para el checkout. Configurá NEXT_PUBLIC_SITE_URL con la URL HTTPS de Vercel o un túnel HTTPS");
+  }
+
+  return value;
 }
 
 export async function createMercadoPagoOrder({
@@ -88,7 +106,11 @@ export async function createMercadoPagoOrder({
       total_amount: total.toFixed(2),
       external_reference: orderId,
       payer: { email: customerEmail },
-      items: items.map(item => ({ ...item, unit_price: Number(item.unit_price.toFixed(2)) })),
+      items: items.map(item => ({
+        title: item.title,
+        quantity: item.quantity,
+        unit_price: item.unit_price.toFixed(2),
+      })),
       config: {
         online: {
           success_url: `${base}/carrito/resultado?status=success&order_id=${orderId}`,
@@ -100,8 +122,31 @@ export async function createMercadoPagoOrder({
     }),
   });
   const payload = await response.json().catch(() => null);
-  if (!response.ok || !payload?.id || !payload?.checkout_url) {
-    throw new Error(payload?.message || payload?.error || "Mercado Pago no pudo crear el checkout");
+  if (!response.ok) {
+    const cause = Array.isArray(payload?.cause) ? payload.cause[0] : null;
+    console.error("Mercado Pago rechazó la creación del checkout", {
+      orderId,
+      status: response.status,
+      error: payload?.error,
+      message: payload?.message,
+      cause: cause ? { code: cause.code, description: cause.description } : undefined,
+    });
+    throw new Error(
+      cause?.description ||
+      payload?.message ||
+      payload?.error ||
+      `Mercado Pago rechazó la orden (${response.status})`,
+    );
+  }
+
+  if (!payload?.id || !payload?.checkout_url) {
+    console.error("Mercado Pago respondió sin datos de checkout", {
+      orderId,
+      status: response.status,
+      hasId: Boolean(payload?.id),
+      hasCheckoutUrl: Boolean(payload?.checkout_url),
+    });
+    throw new Error("Mercado Pago respondió sin una URL de checkout válida");
   }
   return payload as { id: string; checkout_url: string; status?: string; status_detail?: string };
 }
