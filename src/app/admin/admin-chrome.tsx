@@ -8,7 +8,7 @@ const sections = [
   { label: "Inicio", items: [{ label: "Dashboard", href: "/admin", icon: "▦" }] },
   { label: "Ventas", items: [{ label: "Nueva venta", href: "/admin/ventas", icon: "＋" }, { label: "Pedidos", href: "/admin/pedidos", icon: "▤" }, { label: "Clientes", href: "/admin/clientes", icon: "♙" }] },
   { label: "Catálogo", items: [{ label: "Productos", href: "/admin/products", icon: "▣" }, { label: "Categorías", href: "/admin/categorias", icon: "⌂" }, { label: "Colecciones", href: "/admin/colecciones", icon: "◈" }] },
-  { label: "Negocio", items: [{ label: "Equipo y permisos", href: "/admin/equipo", icon: "♙" }] },
+  { label: "Negocio", items: [{ label: "Equipo y permisos", href: "/admin/equipo", icon: "♙" }, { label: "Mercado Pago", href: "/admin/configuracion/mercado-pago", icon: "◉" }] },
 ];
 
 export default function AdminChrome({ children }: Readonly<{ children: React.ReactNode }>) {

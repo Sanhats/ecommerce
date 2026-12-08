@@ -19,9 +19,9 @@ export default function StoreHeader() {
   return <header className={`gluma-header${scrolled ? " is-scrolled" : ""}`}>
     <Link className="gluma-logo" href="/tienda" onClick={closeMenu}>LUNORA <small>FASHION</small></Link>
     <nav className={menuOpen ? "is-open" : ""}>
-      <Link href="/tienda#inicio" onClick={closeMenu}>Inicio</Link>
+      <Link href="/tienda" onClick={closeMenu}>Inicio</Link>
       <Link href="/tienda/productos" onClick={closeMenu}>Productos</Link>
-      <Link href="/tienda#colecciones" onClick={closeMenu}>Colecciones</Link>
+      <Link href="/tienda/colecciones" onClick={closeMenu}>Colecciones</Link>
     </nav>
     <div className="gluma-header-actions">
       <Link href="/carrito" aria-label="Carrito">🛒</Link>
